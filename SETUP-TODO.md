@@ -43,6 +43,30 @@ are the highest-impact items on this list.
 
 ## Still open
 
+- [ ] **Republish the Apps Script to turn on spam filtering.** `scripts/leads-apps-script.gs`
+      now adds three columns (`Spam`, `Spam Score`, `Spam Reasons`) and skips the
+      email when `spam === true`. The site already sends those fields, so until
+      the script is republished the new columns stay blank and every pitch keeps
+      emailing. Steps:
+      1. Open the Sheet → **Extensions → Apps Script**, paste the current
+         contents of `scripts/leads-apps-script.gs` over the old code, save.
+      2. **Deploy → Manage deployments → pencil → Version: New version → Deploy.**
+         Saving alone runs a frozen snapshot; this is the step that matters.
+         Editing the existing deployment keeps the same `/exec` URL, so Vercel
+         needs no change.
+      3. In the Sheet, add two **filter views** (Data → Filter views → Create new):
+         - *Leads* — filter `Spam` to show only `FALSE` (and blanks, for the old rows)
+         - *Spam* — filter `Spam` to show only `TRUE`
+         Filter views are per-person, so they don't change what Dylan sees.
+      4. Send one test pitch through the live form and confirm: row appears with
+         a score, **no email arrives**.
+- [ ] **Skim the flagged rows for the first couple of weeks.** Sort by `Spam Score`
+      and check nothing real got caught. The cutoff is `SPAM_THRESHOLD` in
+      `src/lib/spam.ts` (currently 5); real leads in testing scored 0–4 and
+      pitches 8–18, so there's room, but tune it from the actual rows rather
+      than from guesses. `npm run test:spam` must still pass after any change —
+      it asserts both directions (real leads stay clean, pitches get flagged).
+
 - [ ] **Confirm the real host stays indexable.**
       `src/proxy.ts` noindexes only known-disposable hosts (`.vercel.app`,
       localhost, raw IPs …), so the real domain can't be caught by it even if

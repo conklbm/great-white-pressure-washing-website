@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:spam": "node --experimental-strip-types scripts/spam-test.mjs"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

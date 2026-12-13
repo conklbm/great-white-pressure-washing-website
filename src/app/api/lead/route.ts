@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import type { Attribution } from "@/lib/attribution";
 import { emptyLead, forwardLead } from "@/lib/leads";
+import { scoreLead } from "@/lib/spam";
 
 /**
  * Website form intake — a thin adapter over the vendor-neutral lead kernel
@@ -9,9 +10,21 @@ import { emptyLead, forwardLead } from "@/lib/leads";
  * to the configured webhook (Google Sheet → renter). Re-pointing to a new
  * renter is a webhook-side change; this code never changes.
  *
- * Spam defense: honeypot field + required-field validation. If clean leads
- * become a problem once a renter is paying, add Cloudflare Turnstile here
- * (verify the token server-side before forwarding).
+ * Spam defense, in layers:
+ *   1. Honeypot field    — drops dumb bots outright.
+ *   2. Required fields   — name + dialable phone.
+ *   3. scoreLead()       — grades B2B outreach (SEO/web-design/SaaS pitches),
+ *                          which is what actually fills this form. It SCORES,
+ *                          it does not block: every row still reaches the
+ *                          Sheet with its score and reasons, and the Apps
+ *                          Script suppresses only the email. A misfire is
+ *                          therefore visible and recoverable, never deleted.
+ *
+ * The sender always gets a 200 either way, so a spammer can't iterate against
+ * the filter to find what gets through.
+ *
+ * If volume ever outgrows this, add Cloudflare Turnstile here (verify the
+ * token server-side before forwarding).
  */
 
 type LeadBody = {
@@ -57,15 +70,25 @@ export async function POST(request: Request) {
     );
   }
 
+  const email = (body.email ?? "").toString().trim().slice(0, 200);
+  const service = (body.service ?? "").toString().trim().slice(0, 100);
+  const town = (body.town ?? "").toString().trim().slice(0, 100);
+  const message = (body.message ?? "").toString().trim().slice(0, 2000);
+
+  const verdict = scoreLead({ name, phone, email, service, town, message });
+
   const a = body.attribution ?? null;
   const lead = emptyLead({
     type: "form",
     name,
     phone,
-    email: (body.email ?? "").toString().trim().slice(0, 200),
-    service: (body.service ?? "").toString().trim().slice(0, 100),
-    town: (body.town ?? "").toString().trim().slice(0, 100),
-    message: (body.message ?? "").toString().trim().slice(0, 2000),
+    email,
+    service,
+    town,
+    message,
+    spam: verdict.spam,
+    spamScore: verdict.score,
+    spamReasons: verdict.reasons,
     source: a?.source ?? "",
     medium: a?.medium ?? "",
     campaign: a?.campaign ?? "",
