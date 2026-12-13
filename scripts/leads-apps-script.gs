@@ -9,6 +9,10 @@
  * emails a notification, handling type "form" and type "call" in one place.
  * The Sheet is your renter-facing ledger (form + call volume, by source).
  *
+ * Leads the site scored as B2B outreach (spam === true) are still appended to
+ * the Sheet, with their score and reasons, but do NOT trigger an email. See
+ * src/lib/spam.ts for the scoring and SPAM_THRESHOLD for the cutoff.
+ *
  * ── SETUP ──────────────────────────────────────────────────────────────────
  * 1. Create a Google Sheet. In it: Extensions → Apps Script. Paste this file.
  *    (Creating it from inside the Sheet makes the script "bound" to it, which
@@ -20,6 +24,12 @@
  *    Authorize when prompted (Sheets + Gmail scopes). Copy the Web app URL.
  * 4. Set that URL as the LEAD_WEBHOOK_URL environment variable in Vercel
  *    (Production), then redeploy the site.
+ *
+ * ── CHANGING THIS SCRIPT LATER ─────────────────────────────────────────────
+ * Saving does NOT update the live /exec URL. You must publish a new version:
+ *   Deploy -> Manage deployments -> pencil icon -> Version: New version -> Deploy
+ * Keeping the same deployment means the URL in Vercel stays valid.
+ * ────────────────────────────────────────────────────────────────────────────
  * ────────────────────────────────────────────────────────────────────────────
  */
 
@@ -41,10 +51,13 @@ const CONFIG = {
 };
 
 // Column order in the Sheet — matches the LeadRecord shape (src/lib/leads.ts).
+// NOTE: appending to this list is safe; reordering or inserting is NOT, because
+// existing rows were written against the old order.
 const COLUMNS = [
   'timestamp', 'type', 'name', 'phone', 'email', 'service', 'town', 'message',
   'source', 'medium', 'campaign', 'gclid', 'referrer', 'landingPage',
   'callDuration', 'callStatus', 'siteId',
+  'spam', 'spamScore', 'spamReasons',
 ];
 
 function doPost(e) {
@@ -54,7 +67,17 @@ function doPost(e) {
       return json({ ok: false, error: 'unauthorized' });
     }
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+
+    // The row ALWAYS gets written, flagged or not — the Sheet is the full
+    // ledger and the only place a misfiled real lead can be recovered from.
     appendRow(data);
+
+    // Only the email is suppressed. Filter the Sheet on Spam = FALSE for the
+    // clean view (Data -> Filter views), rather than splitting into two tabs.
+    if (data.spam === true) {
+      return json({ ok: true, flagged: true, score: data.spamScore });
+    }
+
     sendNotification(data);
     return json({ ok: true });
   } catch (err) {

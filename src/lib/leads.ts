@@ -34,6 +34,11 @@ export type LeadRecord = {
   // call-only fields (empty string for form leads)
   callDuration: string; // seconds
   callStatus: string; // e.g. "completed", "no-answer", "busy"
+  // B2B-outreach scoring (form leads only; see src/lib/spam.ts). Scored, never
+  // blocked — the row always lands in the Sheet so a misfire stays recoverable.
+  spam: boolean;
+  spamScore: number;
+  spamReasons: string;
   timestamp: string;
   siteId: string;
 };
@@ -56,6 +61,9 @@ export function emptyLead(overrides: Partial<LeadRecord> = {}): LeadRecord {
     landingPage: "",
     callDuration: "",
     callStatus: "",
+    spam: false,
+    spamScore: 0,
+    spamReasons: "",
     timestamp: new Date().toISOString(),
     siteId: siteConfig.siteId,
     ...overrides,
