@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BeforeAfterGallery } from "@/components/BeforeAfterGallery";
 import { Cta } from "@/components/Cta";
 import { Faq } from "@/components/Faq";
+import { LeadForm } from "@/components/LeadForm";
 import { OnTheJobPhoto } from "@/components/OnTheJobPhoto";
 import { PhoneLink } from "@/components/PhoneLink";
 import { absoluteUrl, siteConfig } from "@/config/site";
@@ -78,7 +79,7 @@ export default function HomePage() {
                 Call or text {siteConfig.phone.display}
               </PhoneLink>
               <Link
-                href="/contact"
+                href="#quote"
                 className="rounded-md border border-white/30 px-7 py-4 text-center font-display text-lg font-semibold uppercase tracking-wide text-white transition-colors hover:bg-white/10"
               >
                 Get my free estimate
@@ -105,6 +106,26 @@ export default function HomePage() {
               heading={null}
             />
           </div>
+        </div>
+      </section>
+
+      {/* QUOTE FORM — the hero button lands here, one click less than /contact */}
+      <section
+        id="quote"
+        className="mx-auto grid max-w-6xl scroll-mt-16 gap-8 px-4 py-14 lg:grid-cols-[2fr_3fr] lg:gap-12"
+        aria-labelledby="quote-heading"
+      >
+        <div>
+          <h2 id="quote-heading" className="font-display text-3xl font-bold uppercase tracking-wide text-bedrock">
+            Get your free estimate
+          </h2>
+          <p className="mt-4 text-lg leading-relaxed text-loam">
+            Tell Dylan what needs cleaning. Add a photo or two for a faster
+            ballpark.
+          </p>
+        </div>
+        <div className="rounded-lg border border-bedrock/10 bg-limestone p-6 sm:p-8">
+          <LeadForm />
         </div>
       </section>
 

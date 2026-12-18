@@ -22,6 +22,12 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
+/* Tailwind v4 leaves buttons on the arrow cursor; anything clickable gets the hand. */
+@layer base {
+  button:not(:disabled), [role="button"], summary, select, label[for] { cursor: pointer; }
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+}
+
 html {
   scroll-behavior: smooth;
 }

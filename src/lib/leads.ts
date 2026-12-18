@@ -24,6 +24,8 @@ export type LeadRecord = {
   service: string;
   town: string;
   message: string;
+  /** job photos as base64 JPEGs (form leads only; see src/lib/photos.ts) */
+  photos: string[];
   // first-touch attribution (forms carry it; calls usually can't)
   source: string;
   medium: string;
@@ -53,6 +55,7 @@ export function emptyLead(overrides: Partial<LeadRecord> = {}): LeadRecord {
     service: "",
     town: "",
     message: "",
+    photos: [],
     source: "",
     medium: "",
     campaign: "",
@@ -90,7 +93,10 @@ export async function forwardLead(
   if (!url) {
     // Not configured yet (pre-launch). Log so nothing is silently lost while
     // testing; SETUP-TODO.md tracks wiring the real URL.
-    console.warn(`[lead] No webhook configured — ${record.type} not forwarded:`, record);
+    console.warn(`[lead] No webhook configured — ${record.type} not forwarded:`, {
+      ...record,
+      photos: `${record.photos.length} photo(s)`,
+    });
     return { ok: true, skipped: true };
   }
 

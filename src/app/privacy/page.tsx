@@ -15,7 +15,7 @@ export default function PrivacyPage() {
       <h1 className="font-display text-4xl font-bold uppercase tracking-wide text-bedrock">
         Privacy Policy
       </h1>
-      <p className="mt-2 text-sm text-loam">Last updated: July 11, 2026</p>
+      <p className="mt-2 text-sm text-loam">Last updated: December 18, 2026</p>
 
       <div className="mt-8 space-y-6 leading-relaxed text-loam">
         <p>
@@ -29,7 +29,9 @@ export default function PrivacyPage() {
           <strong className="text-bedrock">Information you provide.</strong> When
           you request a quote by form, we collect the details you enter: name,
           phone number, email address (optional), the town you&apos;re in, the
-          service you need, and any message you write. When you call the phone
+          service you need, any message you write, and any photos you choose
+          to attach. Location data stored in a photo is removed before it
+          leaves your device. When you call the phone
           number on this site, standard call details (your number, call time,
           and duration) may be recorded by our call-forwarding provider.
         </p>
@@ -61,8 +63,8 @@ export default function PrivacyPage() {
             <strong className="text-bedrock">Vercel</strong> — website hosting
           </li>
           <li>
-            <strong className="text-bedrock">Google (Sheets / Apps Script)</strong> — secure
-            storage of quote requests
+            <strong className="text-bedrock">Google (Sheets, Drive, Gmail, Apps Script)</strong>{" "}
+            — storage and delivery of quote requests, including photos
           </li>
           <li>
             <strong className="text-bedrock">Google Analytics</strong> — site usage
