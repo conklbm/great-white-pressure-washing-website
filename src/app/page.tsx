@@ -120,7 +120,7 @@ export default function HomePage() {
             Get your free estimate
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-loam">
-            Tell Dylan what needs cleaning. Add a photo or two for a faster
+            Tell us what needs cleaning. Add a photo or two for a faster
             ballpark.
           </p>
         </div>
