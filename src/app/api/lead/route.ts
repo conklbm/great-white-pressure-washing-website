@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import type { Attribution } from "@/lib/attribution";
 import { emptyLead, forwardLead } from "@/lib/leads";
+import { isValidPhoto, MAX_PHOTOS } from "@/lib/photos";
 import { scoreLead } from "@/lib/spam";
 
 /**
@@ -36,6 +37,8 @@ type LeadBody = {
   message?: string;
   company?: string; // honeypot
   attribution?: Attribution | null;
+  photos?: unknown; // base64 JPEGs, shrunk in the browser
+  photosMissed?: unknown; // set when the form had to resend without photos
 };
 
 export async function POST(request: Request) {
@@ -77,6 +80,15 @@ export async function POST(request: Request) {
 
   const verdict = scoreLead({ name, phone, email, service, town, message });
 
+  // A bad photo is dropped, never a reason to reject the lead.
+  const sentPhotos = Array.isArray(body.photos) ? body.photos : [];
+  const photos = sentPhotos.slice(0, MAX_PHOTOS).filter(isValidPhoto);
+  const photosMissed =
+    sentPhotos.length > photos.length || Number(body.photosMissed) > 0;
+  const photoNote = photosMissed
+    ? "[Some photos didn't come through. Ask the customer to text them.]"
+    : "";
+
   const a = body.attribution ?? null;
   const lead = emptyLead({
     type: "form",
@@ -85,7 +97,8 @@ export async function POST(request: Request) {
     email,
     service,
     town,
-    message,
+    message: [message, photoNote].filter(Boolean).join("\n\n"),
+    photos,
     spam: verdict.spam,
     spamScore: verdict.score,
     spamReasons: verdict.reasons,

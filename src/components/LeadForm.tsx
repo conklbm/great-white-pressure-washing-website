@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 import { siteConfig } from "@/config/site";
 import { services } from "@/content/services";
 import { towns } from "@/content/towns";
@@ -10,6 +11,15 @@ import { trackEvent } from "@/lib/analytics";
 import { getAttribution } from "@/lib/attribution";
 
 type Status = "idle" | "submitting" | "error";
+
+async function postLead(payload: Record<string, unknown>): Promise<void> {
+  const res = await fetch("/api/lead", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Lead API responded ${res.status}`);
+}
 
 /**
  * The lead capture form. Short by design: name, phone, service, one detail.
@@ -20,6 +30,8 @@ type Status = "idle" | "submitting" | "error";
 export function LeadForm({ defaultService }: { defaultService?: string }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("idle");
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [addingPhotos, setAddingPhotos] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,21 +40,27 @@ export function LeadForm({ defaultService }: { defaultService?: string }) {
 
     setStatus("submitting");
     try {
-      const res = await fetch("/api/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: data.get("name"),
-          phone: data.get("phone"),
-          email: data.get("email"),
-          service: data.get("service"),
-          town: data.get("town"),
-          message: data.get("message"),
-          company: data.get("company"), // honeypot — humans never see it
-          attribution: getAttribution(),
-        }),
-      });
-      if (!res.ok) throw new Error(`Lead API responded ${res.status}`);
+      const fields = {
+        name: data.get("name"),
+        phone: data.get("phone"),
+        email: data.get("email"),
+        service: data.get("service"),
+        town: data.get("town"),
+        message: data.get("message"),
+        company: data.get("company"), // honeypot — humans never see it
+        attribution: getAttribution(),
+      };
+      if (photos.length === 0) {
+        await postLead(fields);
+      } else {
+        try {
+          await postLead({ ...fields, photos: photos.map((p) => p.base64) });
+        } catch {
+          // Photos must never cost us the lead. Resend without them and tell
+          // Dylan to ask. Worst case is a duplicate row, which beats a lost job.
+          await postLead({ ...fields, photosMissed: photos.length });
+        }
+      }
       trackEvent("form_submit", { form: "lead", service: String(data.get("service") ?? "") });
       router.push("/thank-you");
     } catch {
@@ -127,6 +145,14 @@ export function LeadForm({ defaultService }: { defaultService?: string }) {
         />
       </div>
 
+      <PhotoPicker
+        photos={photos}
+        onChange={setPhotos}
+        busy={addingPhotos}
+        onBusyChange={setAddingPhotos}
+        disabled={status === "submitting"}
+      />
+
       {/* The one path where a lead can be lost, so give them the number
           right here rather than making them go hunt for it. */}
       {status === "error" && (
@@ -144,7 +170,7 @@ export function LeadForm({ defaultService }: { defaultService?: string }) {
 
       <button
         type="submit"
-        disabled={status === "submitting"}
+        disabled={status === "submitting" || addingPhotos}
         className="w-full rounded-md bg-signal px-6 py-3.5 font-display text-lg font-bold uppercase tracking-wide text-bedrock transition-colors hover:bg-signal/85 disabled:opacity-60"
       >
         {status === "submitting" ? "Sending…" : "Get my free quote"}

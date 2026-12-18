@@ -5,6 +5,8 @@ import Link from "next/link";
 import { BeforeAfterGallery } from "@/components/BeforeAfterGallery";
 import { Cta } from "@/components/Cta";
 import { Faq } from "@/components/Faq";
+import { LeadForm } from "@/components/LeadForm";
+import { OnTheJobPhoto } from "@/components/OnTheJobPhoto";
 import { PhoneLink } from "@/components/PhoneLink";
 import { absoluteUrl, siteConfig } from "@/config/site";
 import { homepagePairs } from "@/content/galleries";
@@ -77,7 +79,7 @@ export default function HomePage() {
                 Call or text {siteConfig.phone.display}
               </PhoneLink>
               <Link
-                href="/contact"
+                href="#quote"
                 className="rounded-md border border-white/30 px-7 py-4 text-center font-display text-lg font-semibold uppercase tracking-wide text-white transition-colors hover:bg-white/10"
               >
                 Get my free estimate
@@ -107,6 +109,26 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* QUOTE FORM — the hero button lands here, one click less than /contact */}
+      <section
+        id="quote"
+        className="mx-auto grid max-w-6xl scroll-mt-16 gap-8 px-4 py-14 lg:grid-cols-[2fr_3fr] lg:gap-12"
+        aria-labelledby="quote-heading"
+      >
+        <div>
+          <h2 id="quote-heading" className="font-display text-3xl font-bold uppercase tracking-wide text-bedrock">
+            Get your free estimate
+          </h2>
+          <p className="mt-4 text-lg leading-relaxed text-loam">
+            Tell Dylan what needs cleaning. Add a photo or two for a faster
+            ballpark.
+          </p>
+        </div>
+        <div className="rounded-lg border border-bedrock/10 bg-limestone p-6 sm:p-8">
+          <LeadForm />
+        </div>
+      </section>
+
       {/* MEET DYLAN — the original site's signature section, kept */}
       <section className="bg-limestone">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-[auto_1fr] md:items-center md:gap-10">
@@ -123,18 +145,16 @@ export default function HomePage() {
               Hi, I&apos;m Dylan.
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-loam">
-              I&apos;m a business student at the University of South Alabama,
-              and I started Great White to pay my own way through school — the
-              goal is to graduate without a dollar of student loan debt. That
-              means every job matters to me. When you hire Great White, you
-              get the owner on your property, working like the job decides
-              whether he makes tuition. Because it kind of does.
+              I own Great White, and I&apos;ve spent more than two years
+              pressure washing around Mobile Bay. I quote your job, I do the
+              work, and I&apos;m not finished until you&apos;ve
+              walked the property and like what you see.
             </p>
             <Link
               href="/about"
               className="mt-5 inline-block font-display text-sm font-semibold uppercase tracking-wide text-spruce hover:underline"
             >
-              My story →
+              More about me →
             </Link>
           </div>
         </div>
@@ -162,6 +182,7 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
+        <OnTheJobPhoto sizes="(min-width: 1152px) 70rem, 100vw" className="mt-10" />
       </section>
 
       {/* TRUST */}

@@ -43,13 +43,19 @@ are the highest-impact items on this list.
 
 ## Still open
 
-- [ ] **Republish the Apps Script to turn on spam filtering.** `scripts/leads-apps-script.gs`
+- [ ] **Republish the Apps Script to turn on spam filtering and job photos.**
+      `scripts/leads-apps-script.gs`
       now adds three columns (`Spam`, `Spam Score`, `Spam Reasons`) and skips the
       email when `spam === true`. The site already sends those fields, so until
       the script is republished the new columns stay blank and every pitch keeps
       emailing. Steps:
       1. Open the Sheet → **Extensions → Apps Script**, paste the current
          contents of `scripts/leads-apps-script.gs` over the old code, save.
+         **Keep the live `CONFIG` values** (notification emails, any secret).
+         Then pick `setupPhotos` in the function menu, click **Run**, and
+         approve Drive access. Do this BEFORE step 2: publishing without the
+         approval breaks every lead. Share the new "Lead Photos" Drive folder
+         with Dylan so the Sheet links open for him.
       2. **Deploy → Manage deployments → pencil → Version: New version → Deploy.**
          Saving alone runs a frozen snapshot; this is the step that matters.
          Editing the existing deployment keeps the same `/exec` URL, so Vercel
@@ -60,6 +66,11 @@ are the highest-impact items on this list.
          Filter views are per-person, so they don't change what Dylan sees.
       4. Send one test pitch through the live form and confirm: row appears with
          a score, **no email arrives**.
+      5. Send one test lead with a photo and confirm: photo attached to the
+         email, and a working link in the `Photos` column.
+
+      Do all this before the photo form goes live. The old script ignores
+      photos, so they would be lost without any error.
 - [ ] **Skim the flagged rows for the first couple of weeks.** Sort by `Spam Score`
       and check nothing real got caught. The cutoff is `SPAM_THRESHOLD` in
       `src/lib/spam.ts` (currently 5); real leads in testing scored 0–4 and

@@ -29,7 +29,13 @@
  * Saving does NOT update the live /exec URL. You must publish a new version:
  *   Deploy -> Manage deployments -> pencil icon -> Version: New version -> Deploy
  * Keeping the same deployment means the URL in Vercel stays valid.
- * ────────────────────────────────────────────────────────────────────────────
+ *
+ * ── JOB PHOTOS ─────────────────────────────────────────────────────────────
+ * Form leads can carry photos. They are attached to the email and saved to a
+ * Drive folder, with a link in the Sheet's Photos column.
+ * Run setupPhotos() ONCE from the editor and approve Drive access BEFORE
+ * publishing. Publishing with Drive unapproved breaks every lead, not just the
+ * ones with photos.
  * ────────────────────────────────────────────────────────────────────────────
  */
 
@@ -58,7 +64,36 @@ const COLUMNS = [
   'source', 'medium', 'campaign', 'gclid', 'referrer', 'landingPage',
   'callDuration', 'callStatus', 'siteId',
   'spam', 'spamScore', 'spamReasons',
+  'photos',
 ];
+
+const PHOTO_FOLDER_KEY = 'PHOTO_FOLDER_ID';
+
+/**
+ * Run once from the editor (Run button), and approve access when asked.
+ * Creates the photo folder and labels any new columns. Safe to run again.
+ */
+function setupPhotos() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty(PHOTO_FOLDER_KEY);
+  if (!id) {
+    id = DriveApp.createFolder(CONFIG.SITE_LABEL + ' - Lead Photos').getId();
+    props.setProperty(PHOTO_FOLDER_KEY, id);
+  }
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (sheet.getLastRow() > 0) {
+    if (sheet.getMaxColumns() < COLUMNS.length) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), COLUMNS.length - sheet.getMaxColumns());
+    }
+    COLUMNS.forEach(function (key, i) {
+      const cell = sheet.getRange(1, i + 1);
+      if (cell.getValue() === '') cell.setValue(headerLabel(key)).setFontWeight('bold');
+    });
+  }
+
+  Logger.log('Photo folder: ' + DriveApp.getFolderById(id).getUrl());
+}
 
 function doPost(e) {
   try {
@@ -67,6 +102,9 @@ function doPost(e) {
       return json({ ok: false, error: 'unauthorized' });
     }
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+
+    const photos = decodePhotos(data);
+    data.photos = savePhotos(data, photos); // the Sheet gets a link, not bytes
 
     // The row ALWAYS gets written, flagged or not — the Sheet is the full
     // ledger and the only place a misfiled real lead can be recovered from.
@@ -78,7 +116,7 @@ function doPost(e) {
       return json({ ok: true, flagged: true, score: data.spamScore });
     }
 
-    sendNotification(data);
+    sendNotification(data, photos);
     return json({ ok: true });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -88,6 +126,40 @@ function doPost(e) {
 // A browser GET returns a heartbeat, so you can sanity-check the URL is live.
 function doGet() {
   return json({ ok: true, service: CONFIG.SITE_LABEL + ' lead intake' });
+}
+
+/** Base64 JPEGs -> blobs. A photo that won't decode is skipped. */
+function decodePhotos(data) {
+  const blobs = [];
+  (Array.isArray(data.photos) ? data.photos : []).forEach(function (base64, i) {
+    try {
+      blobs.push(Utilities.newBlob(
+        Utilities.base64Decode(base64), 'image/jpeg', 'photo-' + (i + 1) + '.jpg'));
+    } catch (err) {
+      Logger.log('Photo ' + (i + 1) + ' could not be decoded: ' + err);
+    }
+  });
+  return blobs;
+}
+
+/**
+ * Save photos to their own Drive folder and return its link. Never throws: a
+ * Drive problem must not stop the row or the email.
+ */
+function savePhotos(data, photos) {
+  if (photos.length === 0) return '';
+  try {
+    const id = PropertiesService.getScriptProperties().getProperty(PHOTO_FOLDER_KEY);
+    if (!id) throw new Error('run setupPhotos() first');
+    const name = String(data.timestamp || new Date().toISOString()).slice(0, 10) +
+      ' ' + (data.name || data.phone || 'Unknown');
+    const folder = DriveApp.getFolderById(id).createFolder(name);
+    photos.forEach(function (blob) { folder.createFile(blob); });
+    return folder.getUrl();
+  } catch (err) {
+    Logger.log('Photos not saved to Drive: ' + err);
+    return 'Not saved to Drive (' + photos.length + ' photo(s))';
+  }
 }
 
 function appendRow(data) {
@@ -102,7 +174,7 @@ function appendRow(data) {
   }));
 }
 
-function sendNotification(data) {
+function sendNotification(data, photos) {
   if (!CONFIG.NOTIFY_EMAIL || CONFIG.NOTIFY_EMAIL.indexOf('@') === -1) return;
   const isCall = data.type === 'call';
   const who = data.name || data.phone || 'Unknown';
@@ -126,6 +198,7 @@ function sendNotification(data) {
     lines.push('Service:  ' + (data.service || '—'));
     lines.push('Town:     ' + (data.town || '—'));
     if (data.message) { lines.push(''); lines.push('Message:'); lines.push(data.message); }
+    if (data.photos) { lines.push(''); lines.push('Photos:   ' + photos.length + ' attached'); lines.push(data.photos); }
   }
   lines.push('');
   lines.push('Source:   ' + (data.source || 'direct') +
@@ -137,6 +210,7 @@ function sendNotification(data) {
   lines.push('Time:     ' + (data.timestamp || new Date().toISOString()));
 
   const options = { to: CONFIG.NOTIFY_EMAIL, subject: subject, body: lines.join('\n') };
+  if (photos.length > 0) options.attachments = photos;
   if (!isCall && data.email && data.email.indexOf('@') !== -1) {
     options.replyTo = data.email; // reply straight to the customer on form leads
   }
