@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BeforeAfterGallery } from "@/components/BeforeAfterGallery";
 import { Cta } from "@/components/Cta";
 import { Faq } from "@/components/Faq";
+import { OnTheJobPhoto } from "@/components/OnTheJobPhoto";
 import { PhoneLink } from "@/components/PhoneLink";
 import { absoluteUrl, siteConfig } from "@/config/site";
 import { homepagePairs } from "@/content/galleries";
@@ -123,18 +124,16 @@ export default function HomePage() {
               Hi, I&apos;m Dylan.
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-loam">
-              I&apos;m a business student at the University of South Alabama,
-              and I started Great White to pay my own way through school — the
-              goal is to graduate without a dollar of student loan debt. That
-              means every job matters to me. When you hire Great White, you
-              get the owner on your property, working like the job decides
-              whether he makes tuition. Because it kind of does.
+              I own Great White, and I&apos;ve spent more than two years
+              pressure washing around Mobile Bay. I quote your job, I do the
+              work, and I&apos;m not finished until you&apos;ve
+              walked the property and like what you see.
             </p>
             <Link
               href="/about"
               className="mt-5 inline-block font-display text-sm font-semibold uppercase tracking-wide text-spruce hover:underline"
             >
-              My story →
+              More about me →
             </Link>
           </div>
         </div>
@@ -162,6 +161,7 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
+        <OnTheJobPhoto sizes="(min-width: 1152px) 70rem, 100vw" className="mt-10" />
       </section>
 
       {/* TRUST */}

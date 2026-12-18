@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Cta } from "@/components/Cta";
+import { OnTheJobPhoto } from "@/components/OnTheJobPhoto";
 import { SprayDivider } from "@/components/SprayDivider";
 import { siteConfig } from "@/config/site";
 import { towns } from "@/content/towns";
@@ -10,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "About Dylan — Owner of Great White Pressure Washing",
   description:
-    "Great White Pressure Washing is owner-run by Dylan Douglas, a University of South Alabama business student washing houses across the Mobile Bay Area to pay his way through school.",
+    "Meet Dylan Douglas, owner of Great White Pressure Washing. Over two years of experience, one written price, and the owner on every job across the Mobile Bay Area.",
   path: "/about",
 });
 
@@ -34,22 +35,19 @@ export default function AboutPage() {
 
         <div className="mt-8 space-y-5 text-lg leading-relaxed text-loam">
           <p>
-            I&apos;m a business student at the University of South Alabama,
-            studying in the Mitchell College of Business. I started Great
-            White Pressure Washing for a simple reason: I&apos;d rather learn
-            business by running one than only reading about it — and I want
-            to pay my own way through school and graduate without student
-            loan debt.
+            I own Great White Pressure Washing, and I&apos;ve spent more than
+            two years pressure washing around Mobile Bay. My job is to make
+            your place look cared for again, without you having to chase
+            anyone down or wonder what it will cost.
           </p>
           <p>
-            That plan only works if every single customer is glad they
-            called. So that&apos;s the standard. I quote the job myself, I do
-            the work myself, and I don&apos;t consider it finished until you
-            walk the property with me and like what you see. I&apos;d love
-            the opportunity to show you what it feels like to be a happy,
-            satisfied customer.
+            I quote the job myself, I do the work myself, and I don&apos;t
+            consider it finished until you walk the property with me and
+            like what you see.
           </p>
         </div>
+
+        <OnTheJobPhoto sizes="(min-width: 768px) 46rem, 100vw" className="mt-10" />
 
         <SprayDivider />
 
